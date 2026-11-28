@@ -62,4 +62,39 @@ def format_multipliers_text(result: SieveResult) -> str:
         if not crossed: lines.append(f"🔹 {fa_num(p)}: (هیچ عدد جدیدی)"); continue
         sample = crossed[:20]
         sample_str = "، ".join(fa_num(x) for x in sample)
-        if count > 20: sample_str += f"، ... (و {fa_num(count - 20
+        if count > 20: sample_str += f"، ... (و {fa_num(count - 20)} عدد دیگر)"
+        lines.append(f"🔹 {fa_num(p)} ({fa_num(count)} عدد): {sample_str}")
+    return "\n".join(lines)
+
+def format_stats_text(stats: dict) -> str:
+    first, second, last = stats["first_crossed"], stats["second_crossed"], stats["last_crossed"]
+    return (
+        f"📊 آمار کامل غربال\n\nمحدوده: {format_range(stats['range_start'], stats['range_end'])}\n"
+        f"جذر تقریبی: {fa_num(stats['sqrt_limit'])}\n\n"
+        f"🔹 اولین خط‌خورده: {fa_num(first) if first is not None else '—'}\n"
+        f"🔹 دومین خط‌خورده: {fa_num(second) if second is not None else '—'}\n"
+        f"🔹 آخرین خط‌خورده: {fa_num(last) if last is not None else '—'}\n\n"
+        f"🔹 تعداد اعداد اول: {fa_num(stats['primes_count'])}\n"
+        f"🔹 تعداد خط‌خورده: {fa_num(stats['crossed_count'])}\n"
+        f"🔹 تعداد مراحل: {fa_num(stats['stages_count'])}\n\n"
+        f"🔹 کوچک‌ترین عدد اول: {fa_num(stats['smallest_prime']) if stats['smallest_prime'] else '—'}\n"
+        f"🔹 بزرگ‌ترین عدد اول: {fa_num(stats['largest_prime']) if stats['largest_prime'] else '—'}\n\n"
+        f"🔹 اعداد اول زوج: {fa_num(stats['even_primes_count'])}\n"
+        f"🔹 اعداد اول فرد: {fa_num(stats['odd_primes_count'])}\n"
+        f"🔹 مجموع اعداد اول: {fa_num(stats['sum_of_primes'])}\n\n"
+        f"🔹 درصد اعداد اول: {fa_num(round(stats['prime_percentage'], 1))}٪\n\n"
+        f"مضرب‌های بررسی‌شده:\n" + "\n".join(fa_num(p) for p in stats["primes_used"])
+    )
+
+def format_number_check(n: int, result: SieveResult) -> str:
+    if n < result.start or n > result.end:
+        return f"⚠️ عدد {fa_num(n)} در محدودهٔ {format_range(result.start, result.end)} نیست."
+    status = result.status.get(n, "prime")
+    if n == 1: return f"🔍 بررسی عدد {fa_num(1)}\n\nعدد ۱ نه اول است نه مرکب.\nدر غربال، همیشه در مرحلهٔ اول خط می‌خورد."
+    if status == "prime": return f"🔍 بررسی عدد {fa_num(n)}\n\n✅ این عدد **اول** است.\nهیچ مقسوم‌علیهی بین ۲ و جذرش ندارد، پس در هیچ مرحله‌ای خط نخورد."
+    by, stage, hits = result.deleted_by.get(n, "?"), result.deleted_at_stage.get(n, "?"), result.hit_count.get(n, 0)
+    return (
+        f"🔍 بررسی عدد {fa_num(n)}\n\n❌ این عدد **مرکب** است.\n\n"
+        f"🔹 با مضرب عدد اول: {fa_num(by)}\n🔹 در مرحلهٔ: {fa_num(stage)}\n🔹 تعداد برخورد با مضرب‌ها: {fa_num(hits)}\n\n"
+        f"یعنی این عدد در {fa_num(hits)} مرحله به‌عنوان مضرب ظاهر شد، ولی فقط یک بار (در مرحلهٔ {fa_num(stage)}) واقعاً خط خورد."
+    )
